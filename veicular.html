@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <title>Economia e Autonomia de GNV</title>
+  </head>
+  <body>
+    <h1>Economia e Autonomia de GNV</h1>
+    <br></br>
+    <h2>Economia</h2>
+    <form id="form-economia">
+      <label for="custo-gasolina">Custo da Gasolina (R$/L):</label>
+      <input type="number" id="custo-gasolina" step="0.01" min="0" required type="text" placeholder="Digite o Custo do Combustível R$ /Litro" onfocus="this.placeholder=''" onblur="this.placeholder='Digite o Custo do Combustível R$ /Litro'"><br>
+
+      <label for="rendimento">Rendimento do Automóvel (km/m³):</label>
+      <input type="number" id="rendimento" step="0.01" min="0" required type="text" placeholder="Rendimento do Automóvel KM/Litro" onfocus="this.placeholder=''" onblur="this.placeholder='Rendimento do Automóvel KM/Litro'"><br>
+    
+      <label for="custo-gnv">Custo do GNV (R$/m³):</label>
+      <input type="number" id="custo-gnv" step="0.01" min="0" required type="text" placeholder="Custo Médio do GNV R$/m³" onfocus="this.placeholder=''" onblur="this.placeholder='Custo Médio do GNV R$/m³'"><br>
+
+      <label for="km-mes">Média de KM/mês:</label>
+      <input type="number" id="km-mes" min="0" required type ="text" placeholder="Média de KM rodados por mês KM/mês" onfocus="this.placeholder=''" onblur="this.placeholder='Média de KM rodados por mês KM/mês'"><br>
+
+      <label for="valorMedio-mes">Valor Médio de Conversão R$:</label>
+      <input type="number" id="val-med" value="5600"><br>
+
+      <button type="button" onclick="calcularEconomia()">Calcular</button>
+      <button type="button" onclick="limparEconomia()">Limpar</button>
+    </form>
+
+    <div id="resultado-economia"></div>
+
+    <h2>Autonomia</h2>
+    <form id="form-autonomia">
+      <label for="rendimento-gasolina">Rendimento da Gasolina (km/L):</label>
+      <input type="number" id="rendimento-gasolina" step="0.01" min="0" required type="text" placeholder="Digite o Rendimento do automóvel"><br>
+      
+      
+
+
+      <label for="custo-gasolina-autonomia">Custo da Gasolina (R$/L):</label>
+      <input type="number" id="custo-gasolina-autonomia" step="0.01" min="0" required><br>
+
+      <label for="custo-gnv-autonomia">Custo do GNV (R$/m³):</label>
+      <input type="number" id="custo-gnv-autonomia" step="0.01" min="0" required><br>
+
+      <label for="cilindro-gnv">Cilindro GNV:</label>
+        <select id="cilindro-gnv" required>
+        <option value="30">30 L (7,06 m³)</option>
+        <option value="50">50 L (11,76 m³)</option>
+        <option value="60">60 L (14,12 m³)</option>
+        <option value="70">70 L (16,47 m³)</option>
+        <option value="75">75 L (17,65 m³)</option>
+        <option value="90">90 L (21,18 m³)</option>
+        <option value="100">100 L (23,53 m³)</option>
+        <option value="120">120 L (28,24 m³)</option>
+        </select><br>
+
+      <button type="button" onclick="calcularAutonomia()">Calcular</button>
+      <button type="button" onclick="limparAutonomia()">Limpar</button>
+      
+    </form>
+    
+    <div id="resultado-autonomia"></div>
+    
+ <script>
+        'use strict';
+      
+        function calcularEconomia() {
+          const custoGasolina = Number(document.getElementById('custo-gasolina').value);
+          const custoGNV = Number(document.getElementById('custo-gnv').value);
+          const rendimento = Number(document.getElementById('rendimento').value);
+          const kmMes = Number(document.getElementById('km-mes').value);
+      
+          const economiaGNV = ((custoGasolina / rendimento) - custoGNV) * document.getElementById('val-med').value;
+          const economiaMensal = economiaGNV * kmMes;
+          const economiaAnual = economiaMensal * 12;
+        
+          const resultadoEconomia = document.getElementById('resultado-economia');
+          resultadoEconomia.innerHTML = `
+            <p>Com o GNV, você economizará R$${economiaGNV.toFixed(2)} por km rodado.</p>
+            <p>Economia Mensal: ${economiaMensal.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</p>
+            <p>Economia Anual: ${economiaAnual.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</p>
+          `;
+          
+          
+          document.getElementById('resultado-economia').innerHTML = resultadoEconomia.innerHTML;
+        }
+      
+        function limparEconomia() {
+          document.getElementById('form-economia').reset();
+          document.getElementById('resultado-economia').innerHTML = '';
+        }
+      
+        function calcularAutonomia() {
+            const rendimentoGasolina = Number(document.getElementById('rendimento-gasolina').value);
+            const custoGasolinaAutonomia = Number(document.getElementById('custo-gasolina-autonomia').value);
+            const custoGNVAutonomia = Number(document.getElementById('custo-gnv-autonomia').value);
+            const cilindroGNV = Number(document.getElementById('cilindro-gnv').value);
+
+            const autonomiaGNV = cilindroGNV * rendimentoGasolina;
+            const economiaAutonomiaGNV = ((custoGasolinaAutonomia / rendimentoGasolina) - custoGNVAutonomia);
+            const economiaGasolina = (custoGasolinaAutonomia / autonomiaGNV) - (custoGNVAutonomia / rendimentoGasolina);
+            const economiaAutonomiaGNVTotal = economiaAutonomiaGNV * autonomiaGNV;
+
+            const resultadoAutonomia = document.getElementById('resultado-autonomia');
+            resultadoAutonomia.innerHTML = `
+            <p>Autonomia com GNV: ${autonomiaGNV.toLocaleString('pt-BR')} km</p>
+            <p>Economia por km: ${economiaAutonomiaGNV.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</p>
+            <p>Economia por m³ (equivalente em gasolina): ${economiaGasolina.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'})}</p>
+            `;
+
+  document.getElementById('resultado-autonomia').innerHTML = resultadoAutonomia.innerHTML;
+}
+
+function limparAutonomia() {
+  document.getElementById('form-autonomia').reset();
+  document.getElementById('resultado-autonomia').innerHTML = '';
+}
+
+// Adicionando validador de entrada de dados tipo INT
+const btn = document.querySelector('#button');
+const input = document.querySelector('#input');
+const output = document.querySelector('#output');
+
+const cortarPalavras = () => {
+  const text = input.value;
+  const words = text.split(' ');
+  const wordCount = words.length;
+  output.textContent = `A entrada contém ${wordCount} palavras.`;
+};
+
+btn.addEventListener('click', cortarPalavras);
+</script>
+</body>
+</html>

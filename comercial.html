@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Simulador de Gastos com GLP</title>
+            <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+    <script>
+        fetch('https://prospect.msgas.com.br/rs/Energetico.list', {
+            headers: {
+                'token': '#Pro$pectNG#2022'
+            }
+        })
+            .then((response) => response.json())
+            .then((data) => {
+                const selectElement = document.getElementById('tipoEnergetico');
+
+                // Limpar opções existentes
+                selectElement.innerHTML = '';
+
+                // Adicionar opções com base nos dados retornados
+                data.forEach((energetico) => {
+                    const option = document.createElement('option');
+                    option.text = energetico.nome; // Define o texto interno do option como o campo 'nome'
+                    option.value = energetico.id; // Define o valor do option como o ID
+                    option.setAttribute('data-pcs', energetico.pcs); // Adiciona o atributo data-pcs com o valor de pcs
+                    selectElement.add(option);
+                });
+            })
+            .catch((error) => {
+                console.error('Erro ao acessar a API:', error);
+            });
+
+        function calcular () {
+            var selectElement = document.getElementById("tipoEnergetico");
+            var tipoEnergetico = selectElement.value;
+            var selectedIndex = selectElement.selectedIndex;
+            var tipoEnergeticoPcs = selectElement.options[selectedIndex].getAttribute('data-pcs');
+            var consumoMensal = parseFloat(document.getElementById("consumoMensal").value);
+            var custoMedio = parseFloat(document.getElementById("custoMedio").value);
+
+            fetch(`https://prospect.msgas.com.br/rs/GN.simular?segmentoId=1`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'token': '#Pro$pectNG#2022',
+                },
+                body: JSON.stringify([
+                    {
+                        "energetico": {
+                            "id": tipoEnergetico,
+                            "pcs": tipoEnergeticoPcs
+                        },
+                        "quantidade": consumoMensal,
+                        "custo": custoMedio
+                    }
+                ])
+            })
+                .then((response) => response.json())
+                .then(data => {
+    document.getElementById("equivalenciaGN").textContent = data.retorno.consumoEquivalente.toFixed(2) + " m³";
+        document.getElementById("custoMensalAtual").textContent = "R$ " + data.retorno.custoMensalAtual.toFixed(2);
+        document.getElementById("custoMensalComGN").textContent = "R$ " + data.retorno.custoMensalComGN.toFixed(2);
+        document.getElementById("economiaMensalGN").textContent = "R$ " + data.retorno.economiaMensalComGN.toFixed(2);
+        document.getElementById("economiaAnualGN").textContent = "R$ " + data.retorno.economiaAnualComGN.toFixed(2);
+
+                })
+                .catch(error => {
+                    console.error('Erro na solicitação:', error);
+                });
+        }
+
+function limpar() {
+    document.getElementById("tipoEnergetico").selectedIndex = 0;
+    document.getElementById("consumoMensal").value = "0";
+    document.getElementById("custoMedio").value = "0";
+    document.getElementById("equivalenciaGN").textContent = "-";
+    document.getElementById("custoMensalAtual").textContent = "-";
+    document.getElementById("custoMensalComGN").textContent = "-";
+    document.getElementById("economiaMensalGN").textContent = "-";
+    document.getElementById("economiaAnualGN").textContent = "-";
+}
+    </script>
+</head>
+
+<body>
+    <h1>Simulador de Gastos</h1>
+    <br>
+    <label for="tipoEnergetico">Tipo de Energético Utilizado Atualmente:</label>
+    <select id="tipoEnergetico">
+
+    </select>
+    <br>
+    <label for="consumoMensal">Consumo Mensal TOTAL:</label>
+    <input type="number" id="consumoMensal" value="0">
+    <br>
+    <label for="custoMedio">Custo Médio por UND.:</label>
+    <input type="number" id="custoMedio" value="0">
+    <br>
+    <button onclick="calcular()">Calcular</button>
+    <button onclick="limpar()">Limpar</button>
+    <br><br>
+    <table id="relatorio">
+        <tr>
+            <th>Equivalência em GN</th>
+            <th>Custo mensal atual</th>
+            <th>Custo mensal com GN</th>
+            <th>Economia mensal com GN</th>
+            <th>Economia anual com GN</th>
+        </tr>
+        <tr>
+            <td id="equivalenciaGN">-</td>
+            <td id="custoMensalAtual">-</td>
+            <td id="custoMensalComGN">-</td>
+            <td id="economiaMensalGN">-</td>
+            <td id="economiaAnualGN">-</td>
+        </tr>
+    </table>
+</body>
+
+</html>

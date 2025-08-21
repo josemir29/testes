@@ -1,0 +1,127 @@
+<h1>Simulador Residencial</h1>
+        <style>
+        table {
+            border-collapse: collapse;
+            width: 100%;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+<br>
+<form>
+    <label for="consumoMensal">Consumo mensal de GLP (em Kg):</label><br>
+    <input type="number" id="consumoMensal" name="consumoMensal" value=0><br>
+    <label for="custoMedio">Custo médio do GLP (R$/Kg):</label><br>
+    <input type="number" id="custoMedio" name="custoMedio" value=0><br><br>
+    <button type="button" onclick="calcular()">Calcular</button>
+    <button type="button" onclick="limpar()">Limpar</button>
+</form>
+<br>
+    <table id="relatorio">
+        <tr>
+            <th>Equivalência em GN</th>
+            <th>Custo mensal atual</th>
+            <th>Custo mensal com GN</th>
+            <th>Economia mensal com GN</th>
+            <th>Economia anual com GN</th>
+        </tr>
+        <tr>
+            <td id="equivalenciaGN">-</td>
+            <td id="custoMensalAtual">-</td>
+            <td id="custoMensalComGN">-</td>
+            <td id="economiaMensalGN">-</td>
+            <td id="economiaAnualGN">-</td>
+        </tr>
+    </table>
+<br>
+<script>
+    function calcular () {
+        const consumoMensal = parseFloat(document.getElementById("consumoMensal").value);
+        const custoMedio = parseFloat(document.getElementById("custoMedio").value);
+
+        fetch('https://prospect.msgas.com.br/rs/Energetico.list', {
+            headers: {
+                'token': '#Pro$pectNG#2022',
+            }
+        })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('Erro ao acessar a API de energéticos');
+                }
+                return response.json();
+            })
+            .then((data) => {
+                const glpObject = data.find((energetico) => energetico.nome === 'GLP');
+
+                if (!glpObject) {
+                    throw new Error('GLP não encontrado na lista de energéticos');
+                }
+
+                return fetch('https://prospect.msgas.com.br/rs/GN.simular?segmentoId=2', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'token': '#Pro$pectNG#2022',
+                    },
+                    body: JSON.stringify([
+                        {
+                            "energetico": {
+                                "id": glpObject.id,
+                                "pcs": glpObject.pcs
+                            },
+                            "quantidade": consumoMensal,
+                            "custo": custoMedio
+                        }
+                    ])
+                });
+            })
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error('Erro ao acessar a API de simulação: ' + response.statusText);
+                }
+                return response.json();
+            })
+            .then((data) => {
+                        document.getElementById("equivalenciaGN").textContent = data.retorno.consumoEquivalente.toFixed(2) + " m³";
+        document.getElementById("custoMensalAtual").textContent = "R$ " + data.retorno.custoMensalAtual.toFixed(2);
+        document.getElementById("custoMensalComGN").textContent = "R$ " + data.retorno.custoMensalComGN.toFixed(2);
+        document.getElementById("economiaMensalGN").textContent = "R$ " + data.retorno.economiaMensalComGN.toFixed(2);
+        document.getElementById("economiaAnualGN").textContent = "R$ " + data.retorno.economiaAnualComGN.toFixed(2);
+            })
+            .catch((error) => {
+                console.error('Erro na solicitação:', error);
+            });
+    }
+
+
+    function exibirRelatorio (data) {
+        const relatorio = document.getElementById("resultado");
+        relatorio.innerHTML = `
+            <tr>
+                <td>${data.retorno.consumoEquivalente.toFixed(2)}</td>
+                <td>${data.retorno.custoMensalAtual.toFixed(2)}</td>
+                <td>${data.retorno.custoMensalComGN.toFixed(2)}</td>
+                <td>${data.retorno.economiaMensalComGN.toFixed(2)}</td>
+                <td>${data.retorno.economiaAnualComGN.toFixed(2)}</td>
+            </tr>
+        `;
+    }
+
+    function limpar () {
+        document.getElementById("consumoMensal").value = "0";
+        document.getElementById("custoMedio").value = "0";
+        document.getElementById("equivalenciaGN").textContent = "-";
+        document.getElementById("custoMensalAtual").textContent = "-";
+        document.getElementById("custoMensalComGN").textContent = "-";
+        document.getElementById("economiaMensalGN").textContent = "-";
+        document.getElementById("economiaAnualGN").textContent = "-";
+    }
+</script>
